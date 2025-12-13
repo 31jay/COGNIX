@@ -189,7 +189,7 @@ input, textarea {
    ============================================= */
 .navbar {
   position: fixed;
-  top: 16px;
+  top: 0.25px;
   left: 50%;
   transform: translateX(-50%);
   width: calc(100% - 32px);

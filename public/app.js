@@ -372,3 +372,27 @@ document.addEventListener('DOMContentLoaded', () => {
   
   console.log('LogicLens Frontend Initialized');
 });
+
+
+
+// Add active state to navigation links based on current page
+document.addEventListener('DOMContentLoaded', function() {
+    const currentPage = window.location.pathname.split('/').pop() || 'index.html';
+    const navLinks = document.querySelectorAll('.nav-links a');
+    
+    navLinks.forEach(link => {
+        const href = link.getAttribute('href');
+        
+        // Check if link matches current page
+        if (href === currentPage || 
+            (currentPage === 'index.html' && href === '#home') ||
+            (currentPage === '' && href === '#home')) {
+            link.classList.add('active');
+        }
+        
+        // Special handling for fallacies page
+        if (currentPage === 'fallacies.html' && href === 'fallacies.html') {
+            link.classList.add('active');
+        }
+    });
+});

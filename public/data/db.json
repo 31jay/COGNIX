@@ -1,138 +1,22 @@
 {
   "user_id": "user_001",
-
   "profile": {
     "username": "demo_user",
     "created_at": "2025-07-14T10:30:00Z"
   },
-
-  "chats": [
-    {
-      "chat_id": "chat_001",
-      "title": "EV Policy Debate",
-      "created_at": "2025-07-14T10:40:00Z",
-
-      "arguments": [
-        {
-          "argument_id": "arg_001",
-          "raw_text": "Electric vehicles should be promoted because they reduce pollution and everyone agrees they are the future.",
-          "context": "Public policy / Environment",
-          "mode_used": "support",
-          "timestamp": "2025-07-14T10:45:00Z",
-
-          "toulmin_analysis": {
-            "elements": {
-              "claim": {
-                "text": "Electric vehicles should be promoted",
-                "strength": 2
-              },
-              "data": {
-                "text": "They reduce pollution",
-                "strength": 2
-              },
-              "warrant": {
-                "text": "Reducing pollution benefits public health",
-                "strength": 1
-              },
-              "backing": {
-                "text": "Studies link pollution to health risks",
-                "strength": 1
-              },
-              "qualifier": {
-                "text": "Generally",
-                "strength": 1
-              },
-              "rebuttal": {
-                "text": "Not Present",
-                "strength": 0
-              }
-            },
-            "total_score": 7,
-            "strength_level": "Moderate"
-          },
-
-          "fallacy_analysis": {
-            "fallacy_detected": "Ad Populum",
-            "confidence": 0.78,
-            "explanation": "The argument assumes correctness based on popularity."
-          },
-
-          "fusion_interpretation": {
-            "structural_quality": "Strong",
-            "logical_validity": "Flawed",
-            "summary": "Well-structured argument containing an appeal to popularity fallacy."
-          },
-
-          "ai_interactions": {
-            "support_mode": {
-              "prompt_used": "Improve the argument by removing fallacies and strengthening missing Toulmin elements.",
-              "model_name": "local-llm-v1",
-              "model_response": "Electric vehicles should be promoted because they significantly reduce air pollution, which has proven benefits for public health and environmental sustainability."
-            },
-            "oppose_mode": null
-          }
-        }
-      ],
-
-      "oppose_mode_responses": [
-        {
-          "response_id": "opp_001",
-          "argument_id": "arg_001",
-          "timestamp": "2025-07-14T11:05:00Z",
-
-          "ai_attack": {
-            "prompt_used": "Attack the argument using logical fallacies and label each fallacy.",
-            "model_name": "local-llm-v1",
-            "model_response": "If electric vehicles are promoted, traditional industries will collapse and millions will lose jobs.",
-            "fallacies_used": ["Slippery Slope"]
-          },
-
-          "user_response": {
-            "text": "Job losses depend on policy planning and reskilling programs, not EV adoption itself.",
-            "response_time_sec": 18
-          },
-
-          "response_analysis": {
-            "fallacy_handling": {
-              "detected_fallacy": "Slippery Slope",
-              "user_countered_correctly": true,
-              "confidence": 0.85
-            },
-
-            "toulmin_strengths": {
-              "claim": 2,
-              "data": 1,
-              "warrant": 2,
-              "backing": 0,
-              "qualifier": 1,
-              "rebuttal": 2
-            },
-
-            "overall_reasoning_score": 8,
-            "analysis_notes": "User correctly identified causal exaggeration and responded with a policy-based rebuttal."
-          }
-        }
-      ]
-    }
-  ],
-
+  "chats": [],
   "insights": {
     "radar_metrics": {
-      "claim": 7.5,
-      "data": 6.0,
-      "warrant": 7.8,
-      "backing": 4.2,
-      "qualifier": 5.6,
-      "rebuttal": 7.9
+      "claim": 0,
+      "data": 0,
+      "warrant": 0,
+      "backing": 0,
+      "qualifier": 0,
+      "rebuttal": 0
     },
-
-    "fallacy_resistance_score": 6.8,
-    "logical_consistency_score": 7.1,
-    "clarity_score": 6.9,
-
-    "common_fallacies_faced": [
-      { "type": "Slippery Slope", "count": 3 },
-      { "type": "Appeal to Emotion", "count": 2 }
-    ]
+    "fallacy_resistance_score": 0,
+    "logical_consistency_score": 0,
+    "clarity_score": 0,
+    "common_fallacies_faced": []
   }
 }

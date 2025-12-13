@@ -34,6 +34,7 @@ HEADERS = {
 # Load Prompt Templates
 # ==============================
 TEMPLATES_PATH = os.path.join(os.path.dirname(__file__), "templates.json")
+DB_PATH = os.path.join(os.path.dirname(__file__), "../public/data/db.json")
 
 try:
     with open(TEMPLATES_PATH, "r", encoding="utf-8") as f:
@@ -41,6 +42,33 @@ try:
 except FileNotFoundError:
     print("❌ templates.json not found")
     templates = {}
+
+# Ensure DB directory exists
+os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+
+# ==============================
+# Helper Functions
+# ==============================
+def clean_json_response(response_text):
+    """
+    Cleans the LLM response to ensure it's valid JSON.
+    Removes markdown code blocks and whitespace.
+    """
+    if not response_text:
+        return None
+    
+    cleaned = response_text.strip()
+    
+    # Remove markdown code blocks if present
+    if cleaned.startswith("```json"):
+        cleaned = cleaned[7:]
+    elif cleaned.startswith("```"):
+        cleaned = cleaned[3:]
+        
+    if cleaned.endswith("```"):
+        cleaned = cleaned[:-3]
+        
+    return cleaned.strip()
 
 # ==============================
 # OpenRouter LLM Call
@@ -76,11 +104,56 @@ def llm_completion(system_role, prompt):
             return None
 
         data = response.json()
-        return data["choices"][0]["message"]["content"]
+        content = data["choices"][0]["message"]["content"]
+        return clean_json_response(content)
 
     except Exception as e:
         print("❌ OpenRouter exception:", e)
         return None
+
+def generate_chat_title(argument_text):
+    template = templates.get("generate_title")
+    if not template:
+        return "New Conversation"
+        
+    prompt = template["prompt"].replace("{{ARGUMENT_TEXT}}", argument_text)
+    
+    # We don't need JSON for the title, just the text
+    # But llm_completion enforces JSON in the prompt usually.
+    # Let's make a simpler call or just use llm_completion and expect a string if we change the prompt in templates.json
+    # The template I added says "Return ONLY valid JSON" in the system prompt? No, I didn't add that to the template.
+    # But llm_completion adds "\n\nReturn ONLY valid JSON..." to the prompt.
+    # I should probably make llm_completion more flexible or just handle the string return.
+    
+    # Actually, let's just use a separate call logic or modify llm_completion to take an optional "json_mode" param.
+    # For now, to minimize changes, I'll just use llm_completion but I need to be careful about the "Return ONLY valid JSON" suffix.
+    # I'll modify llm_completion to accept an optional suffix override.
+    
+    payload = {
+        "model": OPENROUTER_MODEL,
+        "messages": [
+            {"role": "system", "content": template["role"]},
+            {
+                "role": "user",
+                "content": prompt
+            }
+        ],
+        "temperature": 0.7
+    }
+    
+    try:
+        response = requests.post(
+            OPENROUTER_URL,
+            headers=HEADERS,
+            data=json.dumps(payload),
+            timeout=60
+        )
+        if response.status_code == 200:
+            return response.json()["choices"][0]["message"]["content"].strip().strip('"')
+    except:
+        pass
+        
+    return "New Conversation"
 
 # ==============================
 # API ROUTES
@@ -189,8 +262,84 @@ def evaluate_user_response():
     except json.JSONDecodeError:
         return jsonify({"raw_response": result})
 
+@app.route("/api/get_chat_history", methods=["GET"])
+def get_chat_history():
+    try:
+        if os.path.exists(DB_PATH):
+            with open(DB_PATH, "r", encoding="utf-8") as f:
+                db_data = json.load(f)
+            return jsonify(db_data)
+        else:
+            return jsonify({"chats": []})
+    except Exception as e:
+        print(f"❌ Error reading chat history: {e}")
+        return jsonify({"error": str(e)}), 500
+
+@app.route("/api/save_chat", methods=["POST"])
+def save_chat():
+    try:
+        data = request.get_json(force=True)
+        chat_id = data.get("chat_id")
+        new_entry = data.get("entry")
+        
+        if not new_entry:
+             return jsonify({"error": "Missing entry data"}), 400
+        
+        if os.path.exists(DB_PATH):
+            with open(DB_PATH, "r", encoding="utf-8") as f:
+                try:
+                    db_data = json.load(f)
+                except json.JSONDecodeError:
+                    db_data = {"chats": []}
+        else:
+            db_data = {"chats": []}
+            
+        # Ensure structure
+        if "chats" not in db_data:
+            db_data["chats"] = []
+            
+        target_chat = None
+        
+        # Try to find existing chat
+        if chat_id:
+            for chat in db_data["chats"]:
+                if chat["chat_id"] == chat_id:
+                    target_chat = chat
+                    break
+        
+        # Create new chat if not found or no ID provided
+        if not target_chat:
+            # Generate title from the first argument text
+            first_arg_text = new_entry.get("raw_text", "")
+            title = generate_chat_title(first_arg_text)
+            
+            new_chat_id = "chat_" + str(os.urandom(4).hex())
+            target_chat = {
+                "chat_id": new_chat_id,
+                "title": title,
+                "created_at": new_entry.get("timestamp"),
+                "arguments": []
+            }
+            # Prepend to list so it shows at top
+            db_data["chats"].insert(0, target_chat)
+            
+        # Add the new argument/interaction
+        target_chat["arguments"].append(new_entry)
+        
+        with open(DB_PATH, "w", encoding="utf-8") as f:
+            json.dump(db_data, f, indent=2)
+            
+        return jsonify({
+            "status": "success", 
+            "chat_id": target_chat["chat_id"],
+            "title": target_chat["title"]
+        })
+    except Exception as e:
+        print(f"❌ Error saving chat: {e}")
+        return jsonify({"error": str(e)}), 500
+
 # ==============================
 # Run App
 # ==============================
 if __name__ == "__main__":
-    app.run(debug=True, port=5000)
+    app.run(debug=True, use_reloader=False, port=5000)
