@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LogicLens | Reasoning Assistant</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,700;1,700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+        :root {
+            --bg-primary: #faf8f5;
+            --bg-secondary: #f5f1eb;
+            --bg-card: #fffef9;
+            --bg-dark: #2d2a26;
+            --text-primary: #2d2a26;
+            --text-secondary: #5c564d;
+            --text-muted: #8a8279;
+            --text-light: #e8e3da;
+            --accent-primary: #d35400; /* Orange/Brown - Default/Support */
+            --accent-support: #1e8449; /* Green - Strong Argument */
+            --accent-oppose: #c0392b; /* Red - Challenge/Oppose */
+            --border-color: #d5cfc4;
+            --border-dark: #b8b1a5;
+            --font-family: "Space Grotesk", sans-serif;
+            --font-display: "Playfair Display", Georgia, serif;
+            --font-mono: "JetBrains Mono", monospace;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 280px;
+            background: var(--bg-dark);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .sidebar-header {
+            padding: 12px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px; /* Added margin to separate from logo */
+            margin-bottom: 12px;
+        }
+
+        .sidebar-btn {
+            flex: 1;
+            padding: 10px;
+            background: transparent;
+            border: 1.5px solid rgba(232, 227, 218, 0.3);
+            border-radius: 8px;
+            color: var(--text-light);
+            font-family: var(--font-family);
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .sidebar-btn:hover {
+            background: rgba(232, 227, 218, 0.1);
+            border-color: rgba(232, 227, 218, 0.5);
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px;
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: var(--accent-primary);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .logo-text {
+            font-family: var(--font-display);
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--text-light);
+        }
+
+        .history-header {
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-light);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            font-family: var(--font-mono);
+            opacity: 0.6;
+        }
+
+        .history-section {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0 8px;
+        }
+
+        .search-bar-container {
+            padding: 0 12px 12px 12px;
+        }
+
+        .history-search {
+            width: 100%;
+            padding: 10px 14px;
+            background: rgba(232, 227, 218, 0.1);
+            border: 1px solid rgba(232, 227, 218, 0.3);
+            border-radius: 6px;
+            color: var(--text-light);
+            font-family: var(--font-family);
+            font-size: 0.9rem;
+            outline: none;
+        }
+
+        .history-search::placeholder {
+            color: var(--text-muted);
+        }
+
+        .history-item {
+            padding: 12px;
+            margin-bottom: 4px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text-light);
+            font-size: 0.85rem;
+        }
+
+        .history-item:hover {
+            background: rgba(232, 227, 218, 0.1);
+        }
+
+        .history-item.active {
+            background: rgba(232, 227, 218, 0.15);
+        }
+
+        .history-item-text {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .sidebar-footer {
+            padding: 16px;
+            border-top: 1px solid rgba(232, 227, 218, 0.1);
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .user-profile:hover {
+            background: rgba(232, 227, 218, 0.1);
+        }
+
+        .user-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-oppose));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .user-info {
+            flex: 1;
+        }
+
+        .user-name {
+            color: var(--text-light);
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .user-plan {
+            color: var(--text-muted);
+            font-size: 0.75rem;
+        }
+
+        .user-menu-icon {
+            color: var(--text-light);
+            opacity: 0.6;
+        }
+
+        /* Main Chat Area */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-primary);
+            position: relative;
+        }
+
+        .main-content::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            opacity: 0.3;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .chat-window {
+            flex: 1;
+            overflow-y: auto;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .message {
+            max-width: 700px;
+            padding: 18px 22px;
+            line-height: 1.7;
+            position: relative;
+            font-size: 1rem;
+            border-radius: 8px; /* Added for clean look */
+        }
+
+        .user-message {
+            align-self: flex-end;
+            background: var(--bg-card);
+            border: 2px solid var(--border-dark);
+            border-right: 4px solid var(--accent-primary);
+            box-shadow: 3px 3px 0 rgba(45, 42, 38, 0.1);
+        }
+
+        .ai-message {
+            align-self: flex-start;
+            background: var(--bg-card);
+            border: 2px solid var(--border-dark);
+            border-left: 4px solid var(--accent-oppose);
+            box-shadow: 3px 3px 0 rgba(45, 42, 38, 0.1);
+        }
+
+        .message-label {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        .fallacy-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            background: #fef3c7;
+            color: #b45309;
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            font-weight: 600;
+            border: 2px solid #b45309;
+            margin-top: 12px;
+        }
+
+        /* Input Area */
+        .input-container {
+            padding: 24px 40px 32px;
+            background: var(--bg-primary);
+            position: relative;
+            z-index: 2;
+        }
+
+        .input-wrapper {
+            max-width: 800px;
+            margin: 0 auto;
+            background: var(--bg-card);
+            border: 2px solid var(--border-dark);
+            border-radius: 24px;
+            padding: 4px;
+            box-shadow: 0 2px 8px rgba(45, 42, 38, 0.1);
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+        }
+
+        .input-field {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            padding: 14px 16px;
+            font-family: var(--font-family);
+            font-size: 1rem;
+            resize: none;
+            max-height: 200px;
+            outline: none;
+        }
+
+        .input-field::placeholder {
+            color: var(--text-muted);
+        }
+
+        .input-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px;
+        }
+
+        .icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .icon-btn:hover {
+            background: rgba(45, 42, 38, 0.05);
+            color: var(--text-primary);
+        }
+        
+        /* Mode Button Colors */
+        .icon-btn.mode-btn {
+            background: rgba(45, 42, 38, 0.05);
+        }
+
+        .icon-btn.mode-btn.support {
+            color: var(--accent-support);
+        }
+        
+        .icon-btn.mode-btn.defense {
+            color: var(--accent-oppose);
+        }
+
+        .icon-btn.send-btn {
+            background: var(--accent-primary);
+            color: white;
+        }
+
+        .icon-btn.send-btn:hover {
+            background: var(--accent-primary);
+            opacity: 0.9;
+            transform: scale(1.05);
+        }
+
+        .icon-btn.send-btn:disabled {
+            background: var(--border-color);
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        /* Mode Dropdown */
+        .mode-dropdown-container {
+            position: relative;
+        }
+
+        .mode-dropdown {
+            display: none;
+            position: absolute;
+            bottom: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-card);
+            border: 2px solid var(--border-dark);
+            border-radius: 12px;
+            padding: 8px;
+            min-width: 180px;
+            box-shadow: 0 4px 12px rgba(45, 42, 38, 0.2);
+            z-index: 100;
+        }
+
+        .mode-dropdown.active {
+            display: block;
+        }
+
+        .mode-option {
+            padding: 10px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.9rem;
+            color: var(--text-primary);
+        }
+
+        .mode-option:hover {
+            background: rgba(45, 42, 38, 0.05);
+        }
+
+        .mode-option.active.support {
+            background: var(--accent-support);
+            color: white;
+        }
+
+        .mode-option.active.defense {
+            background: var(--accent-oppose);
+            color: white;
+        }
+
+        .mode-icon {
+            font-size: 1rem;
+        }
+        
+        /* Chart Overlay */
+        .chart-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(45, 42, 38, 0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.2s ease;
+        }
+
+        .chart-overlay.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            border: 4px solid var(--text-primary);
+            box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            width: 90%;
+            max-width: 700px;
+            position: relative;
+            border-radius: 8px;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 32px;
+        }
+
+        .modal-title {
+            font-family: var(--font-display);
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent-primary);
+        }
+
+        .close-btn {
+            background: var(--accent-oppose);
+            color: white;
+            border: 3px solid var(--text-primary);
+            padding: 8px 16px;
+            font-family: var(--font-mono);
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            border-radius: 4px;
+        }
+
+        .close-btn:hover {
+            transform: translate(2px, 2px);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+        }
+
+        /* Scrollbar */
+        .chat-window::-webkit-scrollbar,
+        .history-section::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .chat-window::-webkit-scrollbar-track,
+        .history-section::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .chat-window::-webkit-scrollbar-thumb {
+            background: var(--border-dark);
+            border-radius: 4px;
+        }
+
+        .history-section::-webkit-scrollbar-thumb {
+            background: rgba(232, 227, 218, 0.2);
+            border-radius: 4px;
+        }
+
+        .chat-window::-webkit-scrollbar-thumb:hover,
+        .history-section::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        /* Welcome Message */
+        .welcome-msg {
+            text-align: center;
+            max-width: 600px;
+            margin: 80px auto;
+            padding: 32px;
+            background: var(--bg-card);
+            border: 3px solid var(--border-dark);
+            box-shadow: 6px 6px 0 rgba(45, 42, 38, 0.1);
+            border-radius: 12px;
+        }
+
+        .welcome-msg h2 {
+            font-family: var(--font-display);
+            font-size: 2rem;
+            margin-bottom: 16px;
+            color: var(--accent-primary);
+        }
+
+        .welcome-msg p {
+            color: var(--text-secondary);
+            line-height: 1.8;
+            font-size: 1.05rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-header">
+        <a href="index.html"
+        style="text-decoration:none; color:inherit; display:inline-block;">
+            
+            <div class="logo-section"
+                style="display:flex; align-items:center; cursor:pointer;">
+                
+                <div class="logo-icon">🔍</div>
+                <div class="logo-text">LogicLens</div>
+                
+            </div>
+        </a>
+
+
+
+            <div class="header-actions">
+                <button class="sidebar-btn" onclick="startNewChat()">
+                    <span>+</span>
+                    <span>New chat</span>
+                </button>
+                <button class="sidebar-btn" onclick="toggleChart()">
+                    <span>📊</span>
+                    <span>Insights</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="history-header">
+            <span>📝</span>
+            <span>Recent Conversations</span>
+        </div>
+
+        <div class="search-bar-container">
+            <input type="text" class="history-search" placeholder="Search history..." oninput="filterHistory(this.value)">
+        </div>
+
+        <div class="history-section" id="history-section">
+            <div class="history-item active">
+                <div class="history-item-text">Climate change debate analysis</div>
+            </div>
+            <div class="history-item">
+                <div class="history-item-text">Universal healthcare argument</div>
+            </div>
+            <div class="history-item">
+                <div class="history-item-text">Economic policy discussion</div>
+            </div>
+            <div class="history-item">
+                <div class="history-item-text">Education reform proposal</div>
+            </div>
+            <div class="history-item">
+                <div class="history-item-text">Technology ethics debate</div>
+            </div>
+            <div class="history-item">
+                <div class="history-item-text">Immigration policy analysis</div>
+            </div>
+            <div class="history-item">
+                <div class="history-item-text">Free speech boundaries</div>
+            </div>
+            <div class="history-item">
+                <div class="history-item-text">AI regulation framework</div>
+            </div>
+        </div>
+
+        <div class="sidebar-footer">
+            <div class="user-profile">
+                <div class="user-avatar">DU</div>
+                <div class="user-info">
+                    <div class="user-name">Demo USer</div>
+                    <div class="user-plan">Free Plan</div>
+                </div>
+                <div class="user-menu-icon">⋯</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="chat-window" id="chat-window">
+            <div class="welcome-msg">
+                <h2>Welcome to LogicLens</h2>
+                <p>Select a mode and provide an argument for AI-powered analysis. I'll help you identify fallacies, strengthen your reasoning using Toulmin's Model, and improve your critical thinking.</p>
+                <p>To view your reasoning strength, click the **Insights 📊** button on the left sidebar. </p>
+            </div>
+        </div>
+
+        <div class="input-container">
+            <div class="input-wrapper">
+                <textarea 
+                    class="input-field" 
+                    id="user-input" 
+                    placeholder="Enter your argument here..."
+                    rows="1"
+                ></textarea>
+                
+                <div class="input-actions">
+                    <div class="mode-dropdown-container">
+                        <button class="icon-btn mode-btn support" onclick="toggleModeDropdown()" title="Select Mode" id="mode-selector-btn">
+                            ✓
+                        </button>
+                        <div class="mode-dropdown" id="mode-dropdown">
+                            <div class="mode-option active support" onclick="selectMode('support', this)">
+                                <span class="mode-icon">✓</span>
+                                <span>Support Mode</span>
+                            </div>
+                            <div class="mode-option defense" onclick="selectMode('defense', this)">
+                                <span class="mode-icon">🛡️</span>
+                                <span>Defense Mode</span>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="icon-btn send-btn" onclick="sendMessage()" title="Analyze Argument" id="send-btn">
+                        ➤
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="chart-overlay" id="chart-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Toulmin Analysis Insights</h3>
+                <button class="close-btn" onclick="toggleChart()">[X]</button>
+            </div>
+            <div class="chart-container">
+                <canvas id="toulminChart"></canvas>
+            </div>
+             <p style="margin-top: 20px; font-size: 0.9rem; color: var(--text-secondary);">
+                **Key to Chart:** The Toulmin Model evaluates your argument based on these six structural components. Higher scores indicate greater strength and logical coherence in that element. 
+                
+            </p>
+        </div>
+    </div>
+
+    <script>
+        let chartInstance = null;
+        let currentData = [85, 40, 60, 30, 70, 50];
+        let currentMode = 'support';
+        const modeIcons = {
+            'support': '✓',
+            'defense': '🛡️'
+        };
+
+        // Auto-resize textarea
+        const textarea = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        textarea.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 200) + 'px';
+            
+            // Enable/disable send button
+            sendBtn.disabled = !this.value.trim();
+        });
+
+        // Toggle mode dropdown
+        function toggleModeDropdown() {
+            const dropdown = document.getElementById('mode-dropdown');
+            dropdown.classList.toggle('active');
+        }
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(e) {
+            const dropdown = document.getElementById('mode-dropdown');
+            const modeBtn = document.querySelector('.mode-btn');
+            if (!dropdown.contains(e.target) && !modeBtn.contains(e.target)) {
+                dropdown.classList.remove('active');
+            }
+        });
+
+        // Select mode
+        function selectMode(mode, element) {
+            currentMode = mode;
+            
+            // Update dropdown options
+            document.querySelectorAll('.mode-option').forEach(opt => {
+                opt.classList.remove('active', 'support', 'defense');
+            });
+            element.classList.add('active', mode);
+
+            // Update mode selector button icon and color
+            const modeBtn = document.getElementById('mode-selector-btn');
+            modeBtn.innerHTML = modeIcons[mode];
+            modeBtn.classList.remove('support', 'defense');
+            modeBtn.classList.add(mode);
+
+            document.getElementById('mode-dropdown').classList.remove('active');
+        }
+
+        // Send message
+        function sendMessage() {
+            const input = document.getElementById('user-input');
+            const chatWindow = document.getElementById('chat-window');
+            
+            if (!input.value.trim()) return;
+
+            const welcome = chatWindow.querySelector('.welcome-msg');
+            if (welcome) welcome.remove();
+
+            const userMsg = document.createElement('div');
+            userMsg.className = 'message user-message';
+            userMsg.innerHTML = `
+                <div class="message-label">You</div>
+                ${input.value}
+            `;
+            chatWindow.appendChild(userMsg);
+
+            setTimeout(() => {
+                const aiMsg = document.createElement('div');
+                aiMsg.className = 'message ai-message';
+                
+                if (currentMode === 'support') {
+                    aiMsg.innerHTML = `
+                        <div class="message-label">LogicLens • Support Mode</div>
+                        <strong>Analysis Complete</strong><br><br>
+                        <strong>Claim:</strong> Your central assertion is clear and well-defined.<br>
+                        <strong>Data:</strong> Evidence provided is weak. Consider adding statistical support or expert testimony.<br>
+                        <strong>Warrant:</strong> The logical connection between your claim and data needs strengthening.<br><br>
+                        <strong>Structural Score:</strong> 65/100<br>
+                        <strong>Logical Score:</strong> 72/100<br>
+                        <strong>Detected Issue:</strong>
+                        <span class="fallacy-badge">Ad Hominem</span><br><br>
+                        <strong>Suggestion:</strong> Focus on the argument itself rather than the person making it. Strengthen your warrant with objective reasoning and verifiable facts.
+                    `;
+                } else {
+                    aiMsg.innerHTML = `
+                        <div class="message-label">LogicLens • Defense Mode (Fallacy Trainer)</div>
+                        <strong>Challenge Initiated</strong><br><br>
+                        "But the expert you cited has a clear bias in this matter. How can we trust their conclusion when they have a vested interest in the outcome?"<br><br>
+                        <em>(The system used an **Ad Hominem** fallacy.)</em><br>
+                        <em>How do you respond to this challenge?</em>
+                    `;
+                }
+                
+                chatWindow.appendChild(aiMsg);
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+                
+                // Mock updating the scores for the chart
+                currentData = currentData.map(() => Math.floor(Math.random() * 40) + 50);
+            }, 1000);
+
+            input.value = '';
+            input.style.height = 'auto';
+            sendBtn.disabled = true;
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+        // Chart toggle
+        function toggleChart() {
+            const overlay = document.getElementById('chart-overlay');
+            overlay.classList.toggle('active');
+            
+            if (overlay.classList.contains('active')) {
+                renderChart();
+            }
+        }
+
+        // Render chart
+        function renderChart() {
+            const ctx = document.getElementById('toulminChart').getContext('2d');
+            
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+            
+            chartInstance = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['Claim', 'Data', 'Warrant', 'Backing', 'Qualifier', 'Rebuttal'],
+                    datasets: [{
+                        label: 'Argument Strength',
+                        data: currentData,
+                        backgroundColor: 'rgba(30, 132, 73, 0.2)',
+                        borderColor: '#1e8449',
+                        borderWidth: 3,
+                        pointBackgroundColor: '#1e8449',
+                        pointBorderColor: '#2d2a26',
+                        pointBorderWidth: 2,
+                        pointRadius: 6,
+                        pointHoverRadius: 8
+                    }]
+                },
+                options: {
+                    scales: {
+                        r: {
+                            min: 0,
+                            max: 100,
+                            beginAtZero: true,
+                            angleLines: {
+                                color: '#d5cfc4',
+                                lineWidth: 2
+                            },
+                            grid: {
+                                color: '#d5cfc4',
+                                lineWidth: 2
+                            },
+                            pointLabels: {
+                                color: '#2d2a26',
+                                font: {
+                                    family: 'Space Grotesk',
+                                    size: 13,
+                                    weight: '600'
+                                }
+                            },
+                            ticks: {
+                                display: false
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    maintainAspectRatio: true
+                }
+            });
+        }
+
+        // History item click
+        document.querySelectorAll('.history-item').forEach(item => {
+            item.addEventListener('click', function() {
+                document.querySelectorAll('.history-item').forEach(i => i.classList.remove('active'));
+                this.classList.add('active');
+            });
+        });
+
+        // New chat
+        function startNewChat() {
+            const chatWindow = document.getElementById('chat-window');
+            chatWindow.innerHTML = `
+                <div class="welcome-msg">
+                    <h2>Welcome to LogicLens</h2>
+                    <p>Select a mode and provide an argument for AI-powered analysis. I'll help you identify fallacies, strengthen your reasoning using Toulmin's Model, and improve your critical thinking.</p>
+                    <p>To view your reasoning strength, click the **Insights 📊** button on the left sidebar. </p>
+                </div>
+            `;
+            document.querySelectorAll('.history-item').forEach(i => i.classList.remove('active'));
+            currentData = [85, 40, 60, 30, 70, 50]; // Reset mock data
+        }
+
+        // History Search functionality
+        function filterHistory(query) {
+            const items = document.querySelectorAll('.history-item');
+            const lowerQuery = query.toLowerCase();
+            items.forEach(item => {
+                const text = item.textContent.toLowerCase();
+                if (text.includes(lowerQuery)) {
+                    item.style.display = 'block';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        }
+
+        // Enter to send
+        textarea.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // Close overlay with Escape
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                document.getElementById('chart-overlay').classList.remove('active');
+            }
+        });
+
+        // Initial setup
+        document.getElementById('send-btn').disabled = true;
+        // Set initial mode button icon
+        document.getElementById('mode-selector-btn').innerHTML = modeIcons[currentMode];
+        document.getElementById('mode-selector-btn').classList.add(currentMode);
+    </script>
+</body>
+</html>
