@@ -1,0 +1,142 @@
+{
+  "logical_fallacies": [
+    {
+      "technical_name": "Faulty Generalization",
+      "common_name": "Jumping to Conclusions",
+      "prevalence": 18.01,
+      "simple_explanation": "Drawing a broad conclusion about a whole group based on too few or unrepresentative examples.",
+      "examples_from_paper": [
+        "I met a tall man who loved to eat cheese. Now I believe that all tall people like cheese.",
+        "Today is so cold, so I don't believe in global warming."
+      ]
+    },
+    {
+      "technical_name": "Ad Hominem",
+      "common_name": "Personal Attack",
+      "prevalence": 12.33,
+      "simple_explanation": "Attacking the person making an argument instead of addressing the argument itself.",
+      "examples_from_paper": [
+        "What can our new math teacher know? Have you seen how fat she is?"
+      ]
+    },
+    {
+      "technical_name": "Ad Populum",
+      "common_name": "Bandwagon Fallacy",
+      "prevalence": 9.47,
+      "simple_explanation": "Claiming something is true or good just because many people believe it or do it.",
+      "examples_from_paper": [
+        "I cannot listen to anyone who does not share my social and political values.",
+        "Everyone should like coffee: 95% of teachers do!",
+        "Killing thousands of people as a result of drug war campaign is not a crime to humanity because millions of Filipino support it."
+      ]
+    },
+    {
+      "technical_name": "False Causality",
+      "common_name": "False Cause",
+      "prevalence": 8.82,
+      "simple_explanation": "Assuming that because two things happen together, one must cause the other.",
+      "examples_from_paper": [
+        "Every time I wash my car; it rains. Me washing my car has a definite effect on the weather.",
+        "Every severe recession follows a Republican Presidency; therefore Republicans are the cause of recessions."
+      ]
+    },
+    {
+      "technical_name": "Circular Claim",
+      "common_name": "Begging the Question",
+      "prevalence": 6.98,
+      "simple_explanation": "Restating your conclusion as a reason for believing it, without providing real evidence.",
+      "examples_from_paper": [
+        "J.K. Rowling is a wonderful writer because she writes so well.",
+        "She is the best candidate for president because she is better than the other candidates!"
+      ]
+    },
+    {
+      "technical_name": "Appeal to Emotion",
+      "common_name": "Emotional Manipulation",
+      "prevalence": 6.82,
+      "simple_explanation": "Using emotional language instead of evidence to persuade people.",
+      "examples_from_paper": [
+        "It is an outrage that the school wants to remove the vending machines. This is taking our freedom away!",
+        "Vaccines are so unnatural; it's disgusting that people are willing to put something like that in their body."
+      ]
+    },
+    {
+      "technical_name": "Fallacy of Relevance",
+      "common_name": "Missing the Point",
+      "prevalence": 6.61,
+      "simple_explanation": "Bringing up information that doesn't logically connect to the argument being made.",
+      "examples_from_paper": [
+        "Why are you worried about poverty? Look how many children we abort every day.",
+        "Why should we be worrying about how the government treats Native people, when people in our city can't get a job"
+      ]
+    },
+    {
+      "technical_name": "Deductive Fallacy",
+      "common_name": "Flawed Logic",
+      "prevalence": 6.21,
+      "simple_explanation": "Making a mistake in the logical structure of an argument so the conclusion doesn't really follow.",
+      "examples_from_paper": [
+        "It is possible to fake the moon landing through special effects. Therefore, the moon landing was a fake using special effects.",
+        "Guns are like hammers—they're both tools with metal parts that could be used to kill someone. And yet it would be ridiculous to restrict the purchase of hammers, so restrictions on purchasing guns are equally ridiculous."
+      ]
+    },
+    {
+      "technical_name": "Intentional Fallacy",
+      "common_name": "Argument from Ignorance",
+      "prevalence": 5.84,
+      "simple_explanation": "Claiming something must be true because it hasn't been proven false, or vice versa.",
+      "examples_from_paper": [
+        "No one has ever been able to prove that extraterrestrials exist, so they must not be real.",
+        "It's common sense that if you smack your children, they will stop the bad behavior. So don't tell me not to hit my kids."
+      ]
+    },
+    {
+      "technical_name": "Fallacy of Extension",
+      "common_name": "Exaggeration or Distortion",
+      "prevalence": 5.76,
+      "simple_explanation": "Misrepresenting or exaggerating someone's position to make it easier to attack.",
+      "examples_from_paper": [
+        "Their support of the discussion of sexual orientation issues is dangerous: they advocate for the exposure of children to sexually explicit materials, which is wrong.",
+        "They say we should cut back the defense budget. Their position is that they want to leave our nation completely defenseless!"
+      ]
+    },
+    {
+      "technical_name": "False Dilemma",
+      "common_name": "Either/Or Fallacy",
+      "prevalence": 5.76,
+      "simple_explanation": "Presenting only two options when more actually exist.",
+      "examples_from_paper": [
+        "You're either for the war or against the troops.",
+        "I don't want to give up my car, so I don't think I can support fighting climate change."
+      ]
+    },
+    {
+      "technical_name": "Fallacy of Credibility",
+      "common_name": "Appeal to False Authority",
+      "prevalence": 5.39,
+      "simple_explanation": "Using an authority figure as evidence in an area outside their actual expertise.",
+      "examples_from_paper": [
+        "My professor, who has a Ph.D. in Astronomy, once told me that ghosts are real. Therefore, ghosts are real.",
+        "My minister says the Covid vaccine will cause genetic mutations. He has a college degree, and is a holy man, so he must be right."
+      ]
+    },
+    {
+      "technical_name": "Equivocation",
+      "common_name": "Word Game",
+      "prevalence": 2.0,
+      "simple_explanation": "Using the same word with different meanings in an argument, often to confuse or mislead.",
+      "examples_from_paper": [
+        "I don't see how you can say you're an ethical person. It's so hard to get you to do anything: your work ethic is so bad",
+        "It is immoral to kill an innocent human being. Fetuses are innocent human beings. Therefore, it is immoral to kill fetuses."
+      ]
+    }
+  ],
+  "metadata": {
+    "source": "LOGIC Dataset from 'Logical Fallacy Detection' (Jin et al., Findings of EMNLP 2022)",
+    "paper_reference": "https://aclanthology.org/2022.findings-emnlp.532.pdf",
+    "total_fallacies": 13,
+    "total_samples": 2449,
+    "climate_change_test_set": "LOGICCLIMATE (1,079 additional samples)",
+    "notes": "All data extracted directly from Table 1 and text of the research paper. Prevalence percentages show distribution in the LOGIC dataset."
+  }
+}
