@@ -996,8 +996,8 @@
                     }
 
                     let fallaciesHtml = '';
-                    if (data.fallacies_present && data.fallacies_present.length > 0) {
-                        fallaciesHtml = `<strong>Fallacies Detected:</strong> <span style="color: var(--accent-oppose);">${data.fallacies_present.join(', ')}</span><br><br>`;
+                    if (data.model_detected_fallacy && data.model_detected_fallacy !== "None") {
+                        fallaciesHtml += `<strong>Detected Fallacy:</strong> <span class="fallacy-badge">${data.model_detected_fallacy}</span><br><br>`;
                     }
 
                     aiMsg.innerHTML = `
@@ -1150,19 +1150,29 @@
                 chartInstance.destroy();
             }
             
-            // Use global radar metrics if available and we want to show "Overall" performance, 
-            // BUT usually radar chart is per-argument or per-chat. 
-            // The user asked to "Retrieve those values... in the metrices". 
-            // I'll keep the radar chart showing the *current* argument/chat data (currentData) 
-            // because that's usually what "Insights" for a chat means, while the bars below show the global stats.
-            
+            // Prepare data for radar chart
+            let radarData = currentData;
+            if (globalInsights && globalInsights.radar_metrics) {
+                const rm = globalInsights.radar_metrics;
+                // Map to order: Claim, Data, Warrant, Backing, Qualifier, Rebuttal
+                // Values in DB are 0-10, convert to 0-100
+                radarData = [
+                    (rm.claim || 0) * 10,
+                    (rm.data || 0) * 10,
+                    (rm.warrant || 0) * 10,
+                    (rm.backing || 0) * 10,
+                    (rm.qualifier || 0) * 10,
+                    (rm.rebuttal || 0) * 10
+                ];
+            }
+
             chartInstance = new Chart(ctx, {
                 type: 'radar',
                 data: {
                     labels: ['Claim', 'Data', 'Warrant', 'Backing', 'Qualifier', 'Rebuttal'],
                     datasets: [{
                         label: 'Argument Strength',
-                        data: currentData,
+                        data: radarData,
                         backgroundColor: 'rgba(30, 132, 73, 0.2)',
                         borderColor: '#1e8449',
                         borderWidth: 3,
@@ -1231,13 +1241,13 @@
                                         // Wrap text if needed, though Chart.js handles some wrapping.
                                         // We'll return an array of strings for multi-line support if needed, 
                                         // but a single string usually works with max-width logic in chart.js or just let it be.
-                                        // Let's split it into chunks of ~50 chars for better readability in tooltip
+                                        // Let's split it into chunks of ~30 chars for better readability in tooltip and to prevent clipping
                                         const words = definition.split(' ');
                                         const lines = [];
                                         let currentLine = '';
                                         
                                         words.forEach(word => {
-                                            if ((currentLine + word).length > 50) {
+                                            if ((currentLine + word).length > 30) {
                                                 lines.push(currentLine);
                                                 currentLine = word + ' ';
                                             } else {
@@ -1383,8 +1393,8 @@
                         // Check if responseData has elements (Toulmin)
                         if (responseData && responseData.elements) {
                              let fallaciesHtml = '';
-                             if (responseData.fallacies_present && responseData.fallacies_present.length > 0) {
-                                 fallaciesHtml = `<strong>Fallacies Detected:</strong> <span style="color: var(--accent-oppose);">${responseData.fallacies_present.join(', ')}</span><br><br>`;
+                             if (responseData.model_detected_fallacy && responseData.model_detected_fallacy !== "None") {
+                                 fallaciesHtml += `<strong>Detected Fallacy:</strong> <span class="fallacy-badge">${responseData.model_detected_fallacy}</span><br><br>`;
                              }
 
                              aiMsg.innerHTML = `

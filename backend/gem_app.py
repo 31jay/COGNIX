@@ -4,6 +4,13 @@ import json
 import os
 from dotenv import load_dotenv
 import requests
+import torch
+import pandas as pd
+from transformers import (
+    AutoConfig,
+    AutoTokenizer,
+    AutoModelForSequenceClassification
+)
 
 # ==============================
 # Load environment variables
@@ -45,6 +52,109 @@ except FileNotFoundError:
 
 # Ensure DB directory exists
 os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+
+# ==============================
+# Fallacy Detection Model Setup
+# ==============================
+MODEL_PATH = os.path.join(os.path.dirname(__file__), "../1/electra-logic-structaware")
+MAPPINGS_PATH = os.path.join(os.path.dirname(__file__), "../1/mappings.csv")
+
+# Global variables for model
+fallacy_model = None
+fallacy_tokenizer = None
+fallacy_mappings = None
+device = "cuda" if torch.cuda.is_available() else "cpu"
+
+def _fallback_tokenizer_id(model_type):
+    if model_type == "electra":
+        return "google/electra-base-discriminator"
+    if model_type == "deberta":
+        return "microsoft/deberta-base"
+    if model_type == "roberta":
+        return "roberta-base"
+    if model_type == "bert":
+        return "bert-base-uncased"
+    return "bert-base-uncased"
+
+def load_tokenizer_helper(model_path):
+    try:
+        return AutoTokenizer.from_pretrained(model_path)
+    except Exception:
+        pass
+    try:
+        cfg = AutoConfig.from_pretrained(model_path)
+        fallback_id = _fallback_tokenizer_id(getattr(cfg, "model_type", ""))
+        return AutoTokenizer.from_pretrained(fallback_id)
+    except Exception as e:
+        print(f"❌ Error loading tokenizer: {e}")
+        return None
+
+def _replace_masked(form):
+    j = 0
+    for i in range(10):
+        p1 = f"MSK<{i}>"
+        p2 = f"<MSK{i}>"
+        if p1 in form:
+            form = form.replace(p1, f"[{chr(ord('A') + j)}]")
+            j += 1
+        if p2 in form:
+            form = form.replace(p2, f"[{chr(ord('A') + j)}]")
+            j += 1
+    return form
+
+def build_hypothesis(label, mdf, mode="base"):
+    if mode == "base":
+        return f"This is an example of {label} logical fallacy"
+    # Simplified for backend usage, we stick to base or simple modes if needed
+    return f"This is an example of {label} logical fallacy"
+
+def load_fallacy_model():
+    global fallacy_model, fallacy_tokenizer, fallacy_mappings
+    try:
+        print("⏳ Loading Fallacy Detection Model...")
+        fallacy_model = AutoModelForSequenceClassification.from_pretrained(
+            MODEL_PATH, num_labels=3
+        ).to(device)
+        fallacy_model.eval()
+        
+        fallacy_tokenizer = load_tokenizer_helper(MODEL_PATH)
+        fallacy_mappings = pd.read_csv(MAPPINGS_PATH)
+        print("✅ Fallacy Detection Model Loaded")
+    except Exception as e:
+        print(f"❌ Failed to load Fallacy Model: {e}")
+
+# Load model on startup
+load_fallacy_model()
+
+def predict_fallacy(text, topk=1):
+    if not fallacy_model or not fallacy_tokenizer or fallacy_mappings is None:
+        return None
+        
+    try:
+        labels = list(fallacy_mappings["Original Name"])
+        hypotheses = [build_hypothesis(lbl, fallacy_mappings, "base") for lbl in labels]
+
+        batch = fallacy_tokenizer(
+            [text] * len(labels),
+            hypotheses,
+            padding=True,
+            truncation=True,
+            return_tensors="pt"
+        )
+
+        batch = {k: v.to(device) for k, v in batch.items()}
+
+        with torch.no_grad():
+            logits = fallacy_model(**batch).logits
+            probs = torch.softmax(logits, dim=1)[:, 0]  # entailment
+
+        scores = list(zip(labels, probs.cpu().tolist()))
+        scores.sort(key=lambda x: x[1], reverse=True)
+
+        return scores[:topk]
+    except Exception as e:
+        print(f"❌ Prediction Error: {e}")
+        return None
 
 # ==============================
 # Helper Functions
@@ -166,18 +276,30 @@ def extract_toulmin():
     if not argument_text:
         return jsonify({"error": "Missing argument_text"}), 400
 
+    # Run Fallacy Detection
+    detected_fallacy = "None"
+    fallacy_results = predict_fallacy(argument_text, topk=1)
+    if fallacy_results:
+        # fallacy_results is a list of (label, score) tuples
+        detected_fallacy = fallacy_results[0][0]
+        print(f"🔍 Model Detected Fallacy: {detected_fallacy} (Score: {fallacy_results[0][1]:.4f})")
+
     template = templates.get("extract_toulmin")
     if not template:
         return jsonify({"error": "Template not found"}), 500
 
     prompt = template["prompt"].replace("{{ARGUMENT_TEXT}}", argument_text)
+    prompt = prompt.replace("{{DETECTED_FALLACY}}", detected_fallacy)
 
     result = llm_completion(template["role"], prompt)
     if result is None:
-        return jsonify({"error": "LLM failed"}), 500
+        return jsonify({"error": "Response Generation Failed"}), 500
 
     try:
-        return jsonify(json.loads(result))
+        json_result = json.loads(result)
+        # Add the model's raw detection to the response for the frontend to use if needed
+        json_result["model_detected_fallacy"] = detected_fallacy
+        return jsonify(json_result)
     except json.JSONDecodeError:
         return jsonify({"raw_response": result})
 
@@ -232,7 +354,11 @@ def oppose_mode():
     if result is None:
         return jsonify({"error": "LLM failed"}), 500
 
-    return jsonify({"response": result})
+    try:
+        return jsonify(json.loads(result))
+    except json.JSONDecodeError:
+        # Fallback if LLM returns plain text despite instructions
+        return jsonify({"counter_argument": result, "fallacy_used": "Unknown"})
 
 @app.route("/api/evaluate_user_response", methods=["POST"])
 def evaluate_user_response():
@@ -274,6 +400,99 @@ def get_chat_history():
     except Exception as e:
         print(f"❌ Error reading chat history: {e}")
         return jsonify({"error": str(e)}), 500
+
+def recalculate_insights(db_data):
+    """
+    Recalculates global insights based on all chats and arguments.
+    Updates db_data in-place.
+    """
+    total_args = 0
+    
+    # Accumulators for scores
+    acc_scores = {
+        "fallacy_resistance": 0,
+        "logical_consistency": 0,
+        "clarity": 0
+    }
+    
+    # Accumulators for Toulmin elements
+    acc_toulmin = {
+        "claim": 0, "data": 0, "warrant": 0, 
+        "backing": 0, "qualifier": 0, "rebuttal": 0
+    }
+    
+    # Fallacy counter
+    fallacy_counts = {}
+    
+    for chat in db_data.get("chats", []):
+        for arg in chat.get("arguments", []):
+            # Only consider support mode or arguments that have analysis data
+            resp = arg.get("response", {})
+            
+            # Debug print
+            # print(f"Processing arg {arg.get('argument_id')}, keys: {resp.keys()}")
+
+            # Check if it has the metrics we need
+            if "fallacy_resistance_score" in resp:
+                total_args += 1
+                acc_scores["fallacy_resistance"] += resp.get("fallacy_resistance_score", 0)
+                acc_scores["logical_consistency"] += resp.get("logical_consistency_score", 0)
+                acc_scores["clarity"] += resp.get("clarity_score", 0)
+                
+                # Toulmin elements
+                elements = resp.get("elements", {})
+                for key in acc_toulmin:
+                    if key in elements:
+                        # Handle nested strength if it exists, or direct value
+                        val = elements[key]
+                        if isinstance(val, dict):
+                            acc_toulmin[key] += val.get("strength", 0)
+                        elif isinstance(val, (int, float)):
+                            acc_toulmin[key] += val
+                        
+                # Common fallacies (from model detection or LLM verification)
+                # The LLM returns "fallacies_present" list
+                fallacies = resp.get("fallacies_present", [])
+                for f in fallacies:
+                    # Normalize string a bit
+                    f_name = f.strip()
+                    fallacy_counts[f_name] = fallacy_counts.get(f_name, 0) + 1
+                    
+                # Also check model_detected_fallacy if available and not "None"
+                model_f = resp.get("model_detected_fallacy")
+                if model_f and model_f != "None":
+                    # We might double count if LLM also lists it, but that's okay for "frequency"
+                    # Or we can choose to only count unique fallacies per argument.
+                    # Let's just count what's in fallacies_present as that's the "verified" list usually.
+                    pass
+
+    if total_args > 0:
+        # Calculate averages
+        insights = db_data.get("insights", {})
+        
+        insights["fallacy_resistance_score"] = round(acc_scores["fallacy_resistance"] / total_args, 1)
+        insights["logical_consistency_score"] = round(acc_scores["logical_consistency"] / total_args, 1)
+        insights["clarity_score"] = round(acc_scores["clarity"] / total_args, 1)
+        
+        # Radar metrics (0-10 scale usually, convert to 0-100 if needed or keep as is. 
+        # Frontend expects 0-100 for radar? 
+        # In chat.html: "const scores = [...]; currentData = scores.map(s => s * 10);"
+        # So frontend expects 0-100. The DB stores 0-10 usually? 
+        # Let's check db.json example. "claim": 7.5. So DB has 0-10.
+        # Frontend multiplies by 10. So we should store 0-10 averages here.
+        
+        radar = insights.get("radar_metrics", {})
+        for key in acc_toulmin:
+            radar[key] = round(acc_toulmin[key] / total_args, 1)
+        insights["radar_metrics"] = radar
+        
+        # Common fallacies
+        sorted_fallacies = sorted(fallacy_counts.items(), key=lambda x: x[1], reverse=True)
+        insights["common_fallacies_faced"] = [{"type": k, "count": v} for k, v in sorted_fallacies[:5]]
+        
+        db_data["insights"] = insights
+    else:
+        print("⚠️ No valid arguments found for insights calculation.")
 
 @app.route("/api/save_chat", methods=["POST"])
 def save_chat():
@@ -325,6 +544,9 @@ def save_chat():
             
         # Add the new argument/interaction
         target_chat["arguments"].append(new_entry)
+        
+        # Recalculate global insights
+        recalculate_insights(db_data)
         
         with open(DB_PATH, "w", encoding="utf-8") as f:
             json.dump(db_data, f, indent=2)
