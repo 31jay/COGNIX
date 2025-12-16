@@ -64,3 +64,13 @@ yarn-error.log
 
 # testing
 /coverage
+
+# Python / Environment
+.env
+env/
+test.py
+
+# ML model files
+*.bin
+*.pt
+*.pth
