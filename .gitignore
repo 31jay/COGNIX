@@ -70,7 +70,3 @@ yarn-error.log
 env/
 test.py
 
-# ML model files
-*.bin
-*.pt
-*.pth
